@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<!-- © 2026 Joel Garland / Xgo — All Rights Reserved. Do not copy, redistribute or use commercially without permission. -->
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%23070d18%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2726%27%20fill%3D%27none%27%20stroke%3D%27%2322d3ee%27%20stroke-width%3D%273%27/%3E%3Ctext%20x%3D%2732%27%20y%3D%2742%27%20font-family%3D%27Arial%2Csans-serif%27%20font-size%3D%2730%27%20font-weight%3D%27bold%27%20fill%3D%27%23facc15%27%20text-anchor%3D%27middle%27%3EX%3C/text%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Original educational Speck cipher lab by Xgo. Story, block/key explorer, toy round visualiser, safe-encryption checklist. Simulator only — not for real encryption, no network calls.">
+<title>Xgo Speck Cipher Lab v1000.0</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0a0507;--panel:#160a0e;--panel2:#1f0d13;--red:#ff2b4a;--red2:#ff6b81;--text:#f5e9ec;--muted:#c9a3ad;--green:#2ee66b;--amber:#ffb02e;--border:#4a1622}
+body{background:var(--bg);color:var(--text);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:16px;line-height:1.55;padding-left:64px}
+.rail{position:fixed;left:0;top:0;bottom:0;width:56px;background:#12060a;border-right:1px solid var(--border);display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;overflow-y:auto;z-index:10}
+.rail button{width:46px;min-height:52px;background:transparent;border:1px solid transparent;border-radius:10px;color:var(--muted);cursor:pointer;font-size:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.rail button small{font-size:8px;letter-spacing:.04em}
+.rail button.active{color:#fff;border-color:var(--red);background:var(--panel2)}
+main{max-width:760px;margin:0 auto;padding:18px 16px 90px}
+.page{display:none}.page.active{display:block}
+.hero{text-align:center;padding:26px 8px 18px;border:1px solid var(--border);border-radius:16px;background:radial-gradient(circle at 50% 0,#2a0a12,var(--panel))}
+.hero .kicker{color:var(--muted);font-size:13px;letter-spacing:.2em;text-transform:uppercase}
+.hero h1{font-size:64px;letter-spacing:.08em;color:transparent;-webkit-text-stroke:2px var(--red);text-shadow:0 0 24px rgba(255,43,74,.35);line-height:1.05;word-break:break-word}
+.hero .sub{color:#fff;font-weight:700;margin-top:8px}
+.badge{display:inline-block;border:1px solid var(--red);color:var(--red2);border-radius:999px;padding:2px 12px;font-size:12px;margin-top:10px}
+h2{font-size:24px;margin:6px 0 12px;color:#fff}h3{font-size:18px;margin:16px 0 8px;color:var(--red2)}
+p{margin:8px 0}.muted{color:var(--muted)}.small{font-size:13px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px;margin:14px 0}
+.warn{border-color:var(--amber)}.good{border-color:var(--green)}
+.btn{background:var(--red);color:#fff;border:0;border-radius:10px;padding:12px 18px;font:inherit;font-weight:700;cursor:pointer;margin:6px 6px 6px 0}
+.btn.alt{background:transparent;border:1px solid var(--red);color:var(--red2)}
+.btn:active{transform:scale(.98)}
+select,input[type=range]{width:100%;margin:8px 0;accent-color:var(--red)}
+select{background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:12px;font:inherit}
+label{display:block;margin:12px 0 4px;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:10px 0}
+th,td{border:1px solid var(--border);padding:8px;text-align:left;vertical-align:top}
+th{background:var(--panel2);color:#fff}
+.meter{height:16px;background:#2a0a12;border-radius:999px;overflow:hidden;margin:8px 0}
+.meter div{height:100%;background:linear-gradient(90deg,var(--red),var(--amber),var(--green));width:0;transition:width .4s}
+.check{display:flex;gap:10px;align-items:flex-start;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px;margin:10px 0;cursor:pointer}
+.check input{width:22px;height:22px;accent-color:var(--red);flex:0 0 auto}
+.bits{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0}
+.bit{width:26px;height:32px;display:flex;align-items:center;justify-content:center;border:1px solid var(--border);border-radius:6px;background:var(--panel2);font-weight:700}
+.bit.on{background:var(--red);color:#fff}
+.timeline{border-left:2px solid var(--red);margin:14px 0 14px 8px;padding-left:18px}
+.timeline div{margin:14px 0}.timeline b{color:var(--red2)}
+.quiz-opt{display:block;width:100%;text-align:left;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:12px;margin:8px 0;font:inherit;cursor:pointer}
+.quiz-opt.right{border-color:var(--green);color:var(--green)}.quiz-opt.wrong{border-color:var(--red);color:var(--red2)}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:24px 10px;border-top:1px solid var(--border)}
+@media(max-width:480px){.hero h1{font-size:46px}body{font-size:15px}main{padding:14px 12px 90px}}
+@media print{.rail,.btn{display:none}body{padding-left:0;background:#fff;color:#000}.page{display:none}.page.active{display:block}}
+
+/* New specifications v1000.0 (28 Dec 2026): phone-first, everything in line, no horizontal overflow at 390px */
+html,body{max-width:100%;overflow-x:hidden}
+img,video,canvas,svg{max-width:100%;height:auto}
+table{max-width:100%}
+th,td{overflow-wrap:anywhere}
+input,select,textarea,button{max-width:100%}
+.card,.wrap,main,section{min-width:0}
+p,li,h1,h2,h3{overflow-wrap:break-word}
+.privacy-note{border:1px solid var(--line,var(--border,#333));border-left:4px solid var(--green,#2ee66b);border-radius:10px;padding:10px 12px;margin:12px 0;font-size:13px;text-align:left}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+@media(max-width:420px){.card{padding:14px}table{font-size:12px}th,td{padding:6px 4px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<nav class="rail" aria-label="Pages">
+<button type="button" data-page="home" class="active" aria-label="Home" aria-current="page">⌂<small>HOME</small></button>
+<button type="button" data-page="story" aria-label="Story">▤<small>STORY</small></button>
+<button type="button" data-page="explorer" aria-label="Sizes">▦<small>SIZES</small></button>
+<button type="button" data-page="rounds" aria-label="Rounds">↻<small>ROUNDS</small></button>
+<button type="button" data-page="compare" aria-label="Compare">⚖<small>COMPARE</small></button>
+<button type="button" data-page="checklist" aria-label="Check">✓<small>CHECK</small></button>
+<button type="button" data-page="quiz" aria-label="Quiz">?<small>QUIZ</small></button>
+<button type="button" data-page="report" aria-label="Report">⎙<small>REPORT</small></button>
+<button type="button" data-page="settings" aria-label="Set">⚙<small>SET</small></button>
+</nav>
+<main>
+<section class="page active" id="page-home">
+<div class="hero"><div class="kicker">Linux kernel</div><h1>SPECK</h1><section id="xgo-subscribe" aria-label="Subscribe with Stripe or PayPal" style="max-width:960px;margin:14px auto;padding:14px 16px;border:1px solid rgba(255,201,71,.55);border-radius:16px;background:rgba(10,22,40,.88);color:#eef6ff;text-align:center;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-sizing:border-box">
+<div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center">
+<a href="https://buy.stripe.com/7sY14nbvdgUp8IebJM33W00" target="_blank" rel="noopener noreferrer" data-xgo-payment-provider="stripe" title="Subscribe safely on Stripe — A$20/month" style="flex:1 1 220px;max-width:360px;padding:13px 16px;border:0;border-radius:12px;background:#635bff;color:#fff;font-weight:800;cursor:pointer;opacity:1;text-decoration:none;text-align:center;display:flex;align-items:center;justify-content:center;box-sizing:border-box">💳 Subscribe with Stripe — A$20/month</a>
+<button type="button" disabled aria-disabled="true" data-xgo-payment-provider="paypal" title="PayPal subscription checkout is being set up" style="flex:1 1 220px;max-width:360px;padding:13px 16px;border:0;border-radius:12px;background:#ffc439;color:#111;font-weight:800;cursor:not-allowed;opacity:.75">🅿️ Subscribe with PayPal — A$20/month</button>
+</div>
+<p style="margin:10px 0 0;font-size:13px;line-height:1.45;color:#cfe3ff">Subscription only — software package + app included in the A$20/month subscription. Stripe checkout is live — tap Subscribe with Stripe to pay safely on Stripe. PayPal checkout is still being set up, so that button is not live yet and takes no payment. Pay only on Stripe checkout (or PayPal once live) — never by bank transfer, gift card or code — and cancel any time with Stripe or PayPal. No card details are entered in this app.</p>
+</section>
+
+<p class="sub">rejected for inclusion in international standards</p>
+<span class="badge">Xgo Speck Cipher Lab v1000.0</span></div>
+<div class="privacy-note" role="note">🔒 <b>Local/offline-first privacy:</b> this single file makes no network calls and works offline after it loads. Your checklist, quiz and toy-round inputs stay in this browser on this device — your data stays on this device and nothing leaves this page. Simulator only: the round visualiser is a toy and is NOT for real encryption.</div>
+<div class="card warn"><h3>Honest limits — read first</h3>
+<p>This is an <b>educational simulator</b> about a real cryptography controversy. The round visualiser is a <b>toy</b> — it is <b>NOT for real encryption</b> and must never protect real data.</p>
+<p>For real protection use proven, standard options: <b>AES-GCM</b> or <b>ChaCha20-Poly1305</b>, through a well-reviewed library. Never roll your own cipher.</p></div>
+<div class="card"><h3>What happened, in one breath</h3>
+<p>The NSA designed two lightweight ciphers, <b>Speck</b> and <b>Simon</b>, for tiny devices. When they were pushed into international standards and the Linux kernel, cryptographers and kernel maintainers pushed back — not only on the maths, but on <b>trust</b>: who designed it, why, and who benefits if everyone uses it?</p>
+<button class="btn" data-goto="story">Read the story</button>
+<button class="btn alt" data-goto="rounds">Try the toy rounds</button></div>
+<div class="card"><h3>Why this matters to you</h3>
+<p>Encryption only protects you if the design is open, reviewed by independent experts, and free of hidden weaknesses. This lab shows how to judge that — a skill that protects your messages, money and identity.</p></div>
+</section>
+
+<section class="page" id="page-story">
+<h2>The Speck / Simon story</h2>
+<p>Speck and Simon are families of <b>lightweight block ciphers</b> designed by the US National Security Agency (NSA) and published in 2013. Simon was aimed at hardware, Speck at software, both for very small, low-power devices like sensors and smart cards.</p>
+<div class="timeline">
+<div><b>2013 — Published</b><p class="muted">The NSA releases Speck and Simon. The designs are simple and fast on tiny chips. No public design rationale explaining every choice is provided.</p></div>
+<div><b>2014–2017 — Standardisation push</b><p class="muted">The ciphers are proposed for ISO/IEC international standards. Several national delegations object, citing lack of trust and unclear need when existing standards already work.</p></div>
+<div><b>2017 — Rejected</b><p class="muted">Speck and Simon are rejected for inclusion in the international standards. This is the moment in Joel's screenshot.</p></div>
+<div><b>2018 — Linux kernel</b><p class="muted">Speck code is added to the Linux kernel for low-end Android disk encryption, then removed after maintainer and community backlash over trust and better alternatives.</p></div>
+<div><b>Today — Lesson kept</b><p class="muted">The episode is taught as a case study: technical strength is not enough. Provenance, openness and independent review decide whether a cipher earns trust.</p></div>
+</div>
+<div class="card"><h3>Why trust matters</h3>
+<p>A cipher designer who also collects intelligence has a conflict of interest: a subtle weakness could be invisible to users but useful to the designer. That does not prove Speck has a backdoor — no public backdoor has been demonstrated — but cryptography runs on <b>verifiable trust</b>, not “trust us”.</p>
+<p>Open competitions (like the one that chose AES), published rationale, and years of independent attack attempts are how a cipher earns that trust.</p></div>
+</section>
+
+<section class="page" id="page-explorer">
+<h2>Block &amp; key size explorer</h2>
+<p class="muted">Speck comes in many sizes for tiny devices. Pick a variant:</p>
+<label for="variant">Speck variant</label>
+<select id="variant"></select>
+<div class="card" id="variantInfo"></div>
+<div class="card warn"><h3>Small is a warning sign</h3>
+<p>Variants with 32, 48 or 64-bit blocks are far below modern comfort. Small blocks leak patterns sooner and are easier to attack. Modern practice: <b>128-bit blocks</b> (AES) or stream ciphers like ChaCha20, with 128–256-bit keys.</p></div>
+</section>
+
+<section class="page" id="page-rounds">
+<h2>Toy round visualiser</h2>
+<div class="card warn"><p><b>Toy only — NOT for real encryption.</b> This simulates the <i>idea</i> of Speck-style rounds (rotate, add, XOR a round key) on 16-bit words so you can watch bits scramble. It does not implement Speck and protects nothing.</p></div>
+<label for="plain">Plaintext word (0–65535): <span id="plainVal">4660</span></label>
+<input type="range" id="plain" min="0" max="65535" value="4660">
+<label for="key">Toy key (0–65535): <span id="keyVal">48879</span></label>
+<input type="range" id="key" min="0" max="65535" value="48879">
+<label for="roundsRange">Rounds: <span id="roundsVal">8</span></label>
+<input type="range" id="roundsRange" min="1" max="32" value="8">
+<button class="btn" id="runRounds">Run toy rounds</button>
+<button class="btn alt" id="stepRound">Step one round</button>
+<div class="card"><h3>State</h3><div class="bits" id="bits"></div>
+<p id="roundOut" class="muted">Press run to scramble the bits.</p></div>
+</section>
+
+<section class="page" id="page-compare">
+<h2>Cipher strength comparison</h2>
+<table>
+<tr><th>Cipher</th><th>Designer / process</th><th>Trust &amp; review</th><th>Verdict</th></tr>
+<tr><td><b>AES-GCM</b></td><td>Open international competition (Rijndael), NIST standard</td><td>Decades of independent review, hardware support everywhere</td><td style="color:var(--green)">Recommended</td></tr>
+<tr><td><b>ChaCha20-Poly1305</b></td><td>Daniel J. Bernstein, open design, IETF standard</td><td>Widely reviewed, fast in software, used by major messengers</td><td style="color:var(--green)">Recommended</td></tr>
+<tr><td><b>Speck</b></td><td>NSA design, limited public rationale</td><td>Rejected by ISO process, removed from Linux kernel; no public backdoor shown, but trust not earned</td><td style="color:var(--red2)">Avoid for real data</td></tr>
+<tr><td><b>Simon</b></td><td>NSA design, hardware twin of Speck</td><td>Same standardisation rejection and trust concerns</td><td style="color:var(--red2)">Avoid for real data</td></tr>
+<tr><td><b>Home-made cipher</b></td><td>One person, no review</td><td>Almost always broken quickly by experts</td><td style="color:var(--red2)">Never</td></tr>
+</table>
+<div class="card good"><p>Rule of thumb: <b>boring, standard, reviewed</b> beats new, secret or clever — every time.</p></div>
+</section>
+
+<section class="page" id="page-checklist">
+<h2>Choose-safe-encryption checklist</h2>
+<p class="muted">Tick what your app or device does. Aim for 100%.</p>
+<div id="checks"></div>
+<div class="meter"><div id="scoreBar"></div></div>
+<p id="scoreOut"><b>Score: 0%</b> — tick items above.</p>
+</section>
+
+<section class="page" id="page-quiz">
+<h2>Quiz</h2>
+<div id="quizBox"></div>
+<p id="quizOut" class="muted"></p>
+<button class="btn alt" id="quizReset">Restart quiz</button>
+</section>
+
+<section class="page" id="page-report">
+<h2>Printable report</h2>
+<div class="card" id="reportBox"></div>
+<button class="btn" id="printBtn">Print report</button>
+</section>
+
+<section class="page" id="page-settings">
+<h2>Settings</h2>
+<label for="textSize">Text size</label>
+<select id="textSize"><option value="15">Small</option><option value="16" selected>Normal</option><option value="18">Large</option><option value="20">Extra large</option></select>
+<div class="card"><h3>About</h3>
+<p>Xgo Speck Cipher Lab v1000.0 — original educational software by Joel Garland / Xgo, built in Australia. Simulator only: no real encryption, no network calls, no data leaves this page.</p>
+<button class="btn alt" id="resetAll">Reset lab</button></div>
+</section>
+<footer>© 2026 Joel Garland / Xgo — All Rights Reserved. Educational simulator only, not for real encryption. Ask permission before coding — pull request only, Joel merges.</footer>
+</main>
+<script>
+"use strict";
+var VARIANTS=[
+{name:"Speck32/64",block:32,key:64,rounds:22,note:"Tiny sensor size. Block far too small for modern use."},
+{name:"Speck48/72",block:48,key:72,rounds:22,note:"Still small. Pattern leakage risk grows quickly."},
+{name:"Speck48/96",block:48,key:96,rounds:23,note:"Bigger key, same small block problem."},
+{name:"Speck64/96",block:64,key:96,rounds:26,note:"64-bit blocks are below today's comfort line."},
+{name:"Speck64/128",block:64,key:128,rounds:27,note:"Strong key, small block still limits safe data volume."},
+{name:"Speck96/96",block:96,key:96,rounds:28,note:"Approaching modern sizes, trust question remains."},
+{name:"Speck96/144",block:96,key:144,rounds:29,note:"Larger variant, still not a standard recommendation."},
+{name:"Speck128/128",block:128,key:128,rounds:32,note:"Modern block/key size — but AES/ChaCha20 remain the trusted choices."},
+{name:"Speck128/192",block:128,key:192,rounds:33,note:"Big key, same provenance and trust concerns."},
+{name:"Speck128/256",block:128,key:256,rounds:34,note:"Largest Speck. Size alone does not earn trust."}];
+var CHECKS=[
+"Uses a standard cipher (AES-GCM or ChaCha20-Poly1305)",
+"Uses a well-reviewed library, not home-made crypto",
+"Authenticated encryption (tampering is detected)",
+"Unique random nonce/IV for every message",
+"Keys stored in a proper key store, never in code",
+"Design and rationale are public and independently reviewed",
+"128-bit or larger security level",
+"Automatic updates for security fixes"];
+var QUIZ=[
+{q:"Who designed Speck and Simon?",opts:["The NSA","A university competition","Joel Garland"],a:0,why:"Both were NSA designs, published in 2013."},
+{q:"What happened in international standards?",opts:["They were adopted everywhere","They were rejected","They replaced AES"],a:1,why:"Speck/Simon were rejected for ISO/IEC inclusion in 2017."},
+{q:"Why did Linux remove Speck?",opts:["It was too slow","Trust concerns and better alternatives","A proven backdoor was published"],a:1,why:"Maintainers cited trust and alternatives; no public backdoor was shown."},
+{q:"Which should protect real data?",opts:["Toy round visualiser","Home-made cipher","AES-GCM or ChaCha20-Poly1305"],a:2,why:"Standard, reviewed, authenticated encryption."},
+{q:"A 32-bit block cipher is…",opts:["Fine for banking","Far too small for modern use","Stronger than AES"],a:1,why:"Small blocks leak patterns and fall to attacks sooner."}];
+function rotr16(x,r){return ((x>>>r)|(x<<(16-r)))&0xffff}
+function toyRound(x,y,k){x=(rotr16(x,7)+y)&0xffff;x^=k;y=((y<<2)|(y>>>14))&0xffff;y^=x;return[x,y]}
+function toyEncrypt(plain,key,rounds){var x=plain&0xffff,y=(plain^0x9e37)&0xffff;for(var i=0;i<rounds;i++){var r=toyRound(x,y,(key+i*0x1111)&0xffff);x=r[0];y=r[1]}return[x,y]}
+function scoreChecklist(n,total){return total?Math.round(n/total*100):0}
+var state={variant:7,checkScore:0,quizScore:0,quizDone:0,lastToy:"not run yet"};
+function $(id){return document.getElementById(id)}
+function showPage(name){document.querySelectorAll(".page").forEach(function(p){p.classList.toggle("active",p.id==="page-"+name)});document.querySelectorAll(".rail button").forEach(function(b){var on=b.dataset.page===name;b.classList.toggle("active",on);if(on){b.setAttribute("aria-current","page");if(b.scrollIntoView)b.scrollIntoView({block:"nearest"})}else b.removeAttribute("aria-current")});if(name==="report")renderReport();window.scrollTo(0,0)}
+document.querySelectorAll(".rail button").forEach(function(b){b.addEventListener("click",function(){showPage(b.dataset.page)})});
+document.querySelectorAll("[data-goto]").forEach(function(b){b.addEventListener("click",function(){showPage(b.dataset.goto)})});
+var sel=$("variant");VARIANTS.forEach(function(v,i){var o=document.createElement("option");o.value=i;o.textContent=v.name;sel.appendChild(o)});sel.value=state.variant;
+function renderVariant(){var v=VARIANTS[+sel.value];state.variant=+sel.value;$("variantInfo").innerHTML="<h3>"+v.name+"</h3><p>Block: <b>"+v.block+" bits</b> · Key: <b>"+v.key+" bits</b> · Rounds: <b>"+v.rounds+"</b></p><p class='muted'>"+v.note+"</p>"}
+sel.addEventListener("change",renderVariant);renderVariant();
+var stepState=null;
+function drawBits(x,y){var h="";[x,y].forEach(function(w){for(var i=15;i>=0;i--){var bit=(w>>i)&1;h+="<span class='bit"+(bit?" on":"")+"'>"+bit+"</span>"}});$("bits").innerHTML=h}
+function syncLabels(){$("plainVal").textContent=$("plain").value;$("keyVal").textContent=$("key").value;$("roundsVal").textContent=$("roundsRange").value;stepState=null;drawBits(+$("plain").value,(+$("plain").value^0x9e37)&0xffff)}
+["plain","key","roundsRange"].forEach(function(id){$(id).addEventListener("input",syncLabels)});syncLabels();
+$("runRounds").addEventListener("click",function(){var r=toyEncrypt(+$("plain").value,+$("key").value,+$("roundsRange").value);drawBits(r[0],r[1]);state.lastToy="plain "+$("plain").value+" → toy output "+r[0]+"/"+r[1]+" in "+$("roundsRange").value+" rounds";$("roundOut").textContent="Toy output words: "+r[0]+" and "+r[1]+" after "+$("roundsRange").value+" rounds. Bits look scrambled — that alone never proves a cipher is safe."});
+$("stepRound").addEventListener("click",function(){if(!stepState)stepState={x:+$("plain").value,y:(+$("plain").value^0x9e37)&0xffff,i:0};var r=toyRound(stepState.x,stepState.y,(+$("key").value+stepState.i*0x1111)&0xffff);stepState.x=r[0];stepState.y=r[1];stepState.i++;drawBits(r[0],r[1]);$("roundOut").textContent="After toy round "+stepState.i+": words "+r[0]+" and "+r[1]+". Keep stepping to watch diffusion."});
+var checksBox=$("checks");CHECKS.forEach(function(c,i){var l=document.createElement("label");l.className="check";l.innerHTML="<input type='checkbox' data-check='"+i+"'><span>"+c+"</span>";checksBox.appendChild(l)});
+function renderScore(){var n=document.querySelectorAll("[data-check]:checked").length;state.checkScore=scoreChecklist(n,CHECKS.length);$("scoreBar").style.width=state.checkScore+"%";$("scoreOut").innerHTML="<b>Score: "+state.checkScore+"%</b> ("+n+"/"+CHECKS.length+") — "+(state.checkScore===100?"Excellent: boring, standard, reviewed.":state.checkScore>=60?"Getting there — close the gaps.":"Risky — fix the unchecked items first.")}
+checksBox.addEventListener("change",renderScore);renderScore();
+var qi=0;function renderQuiz(){if(qi>=QUIZ.length){$("quizBox").innerHTML="<div class='card good'><h3>Quiz complete</h3><p>Score: <b>"+state.quizScore+"/"+QUIZ.length+"</b></p></div>";return}var item=QUIZ[qi];var h="<div class='card'><h3>Question "+(qi+1)+" of "+QUIZ.length+"</h3><p>"+item.q+"</p>";item.opts.forEach(function(o,i){h+="<button class='quiz-opt' data-opt='"+i+"'>"+o+"</button>"});h+="</div>";$("quizBox").innerHTML=h;document.querySelectorAll("[data-opt]").forEach(function(b){b.addEventListener("click",function(){var pick=+b.dataset.opt;if(pick===item.a){b.classList.add("right");state.quizScore++;$("quizOut").textContent="Correct. "+item.why}else{b.classList.add("wrong");$("quizOut").textContent="Not quite. "+item.why}state.quizDone++;setTimeout(function(){qi++;renderQuiz()},900)})})}
+renderQuiz();$("quizReset").addEventListener("click",function(){qi=0;state.quizScore=0;state.quizDone=0;$("quizOut").textContent="";renderQuiz()});
+function renderReport(){var v=VARIANTS[state.variant];$("reportBox").innerHTML="<h3>Xgo Speck Cipher Lab report</h3><p>Variant explored: <b>"+v.name+"</b> ("+v.block+"-bit block, "+v.key+"-bit key, "+v.rounds+" rounds)</p><p>Toy rounds: "+state.lastToy+"</p><p>Safe-encryption checklist: <b>"+state.checkScore+"%</b></p><p>Quiz: <b>"+state.quizScore+"/"+QUIZ.length+"</b></p><p class='muted'>Lesson: technical strength is not enough — open design, independent review and earned trust decide. For real data use AES-GCM or ChaCha20-Poly1305 via a reviewed library. Toy visualiser is not for real encryption.</p>"}
+$("printBtn").addEventListener("click",function(){renderReport();window.print()});
+$("textSize").addEventListener("change",function(){document.body.style.fontSize=this.value+"px"});
+$("resetAll").addEventListener("click",function(){document.querySelectorAll("[data-check]").forEach(function(c){c.checked=false});renderScore();qi=0;state.quizScore=0;state.quizDone=0;renderQuiz();syncLabels();$("roundOut").textContent="Reset. Press run to scramble the bits.";showPage("home")});
+</script>
+</body>
+</html>
